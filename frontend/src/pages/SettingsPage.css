@@ -1,4 +1,3 @@
-
 /* TRUEQ — AJUSTES DE CUENTA */
 .settings-page {
   width: min(100%, 760px);
@@ -115,6 +114,45 @@
   width: 100%;
 }
 
+/* ----- Selector de foto de perfil ----- */
+.avatar-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+.avatar-picker-preview {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 3px solid var(--primary);
+  background: var(--bg);
+}
+
+.avatar-picker-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-picker-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.avatar-picker-actions .btn {
+  min-height: 44px;
+  width: fit-content;
+}
+
 @media (max-width: 640px) {
   .settings-section {
     padding: var(--space-3);
@@ -128,5 +166,21 @@
   .settings-theme-toggle {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .avatar-picker {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .avatar-picker-preview {
+    margin: 0 auto;
+  }
+
+  .avatar-picker-actions {
+    align-items: center;
   }
 }

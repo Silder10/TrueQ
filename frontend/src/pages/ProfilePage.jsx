@@ -69,7 +69,17 @@ export function ProfilePage() {
     <div className="stack">
       <div className="profile-header card">
         <div className="profile-header-top">
-          <img src={uploadUrl(profile.avatar)} alt="" className="profile-avatar" />
+          <img
+            src={uploadUrl(profile.avatar)}
+            alt=""
+            className="profile-avatar"
+            style={{
+              objectPosition:
+                profile.avatar_focus_x != null && profile.avatar_focus_y != null
+                  ? `${profile.avatar_focus_x * 100}% ${profile.avatar_focus_y * 100}%`
+                  : "center",
+            }}
+          />
           <div className="profile-header-info">
             <h1>{profile.username}</h1>
             <div className="profile-meta">

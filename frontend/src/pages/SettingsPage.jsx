@@ -1,9 +1,9 @@
-
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LocateFixed, Moon, Sun } from "lucide-react";
-import { api } from "../api/client";
+import { api, uploadUrl } from "../api/client";
 import { useAuth } from "../context/useAuth";
 import { detectLocation } from "../utils/geolocation";
+import { AvatarCropper } from "../components/AvatarCropper";
 import "./SettingsPage.css";
 import "./ExchangesPage.css";
 
@@ -38,6 +38,15 @@ export function SettingsPage() {
 
   const [locating, setLocating] = useState(false);
   const [avatar, setAvatar] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [avatarFocus, setAvatarFocus] = useState(
+    user.avatar_focus_x != null && user.avatar_focus_y != null
+      ? { x: user.avatar_focus_x, y: user.avatar_focus_y }
+      : { x: 0.5, y: 0.5 }
+  );
+  const [cropperFile, setCropperFile] = useState(null);
+  const fileInputRef = useRef(null);
+
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -100,6 +109,22 @@ export function SettingsPage() {
     }));
   };
 
+  const handlePickAvatar = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setCropperFile(file);
+    event.target.value = "";
+  };
+
+  const handleCropCancel = () => setCropperFile(null);
+
+  const handleCropConfirm = ({ file, focus }) => {
+    setAvatar(file);
+    setAvatarFocus(focus);
+    setAvatarPreview(URL.createObjectURL(file));
+    setCropperFile(null);
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError(null);
@@ -132,6 +157,11 @@ export function SettingsPage() {
       formData.append("avatar", avatar);
     }
 
+    if (avatarFocus) {
+      formData.append("avatar_focus_x", String(avatarFocus.x));
+      formData.append("avatar_focus_y", String(avatarFocus.y));
+    }
+
     try {
       await api.putForm("/api/users/me", formData);
       await refreshUser();
@@ -142,9 +172,8 @@ export function SettingsPage() {
         new_password: "",
       }));
       setAvatar(null);
-
-      const avatarInput = document.getElementById("avatar");
-      if (avatarInput) avatarInput.value = "";
+      setAvatarPreview(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
       setError(err.message || "No se pudieron guardar los cambios.");
     } finally {
@@ -260,21 +289,42 @@ export function SettingsPage() {
           </div>
 
           <div className="field">
-            <label htmlFor="avatar">Foto de perfil</label>
+            <label>Foto de perfil</label>
+
+            <div className="avatar-picker">
+              <div className="avatar-picker-preview">
+                <img
+                  src={avatarPreview || uploadUrl(user.avatar)}
+                  alt="Vista previa"
+                  className="avatar-picker-img"
+                  style={{
+                    objectPosition: `${avatarFocus.x * 100}% ${avatarFocus.y * 100}%`,
+                  }}
+                />
+              </div>
+
+              <div className="avatar-picker-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Cambiar foto
+                </button>
+                <p className="field-hint">
+                  Arrastra y ajusta el zoom para elegir el enfoque.
+                </p>
+              </div>
+            </div>
+
             <input
-              className="settings-avatar-input"
+              ref={fileInputRef}
               id="avatar"
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={(event) =>
-                setAvatar(event.target.files?.[0] || null)
-              }
+              onChange={handlePickAvatar}
+              hidden
             />
-            {avatar && (
-              <p className="field-hint">
-                Imagen seleccionada: {avatar.name}
-              </p>
-            )}
           </div>
         </section>
 
@@ -384,6 +434,14 @@ export function SettingsPage() {
           )}
         </button>
       </form>
+
+      {cropperFile && (
+        <AvatarCropper
+          file={cropperFile}
+          onCancel={handleCropCancel}
+          onConfirm={handleCropConfirm}
+        />
+      )}
     </div>
   );
 }
