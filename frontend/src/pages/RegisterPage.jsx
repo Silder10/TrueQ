@@ -5,6 +5,7 @@ import "@fontsource-variable/montserrat";
 import { useAuth } from "../context/useAuth";
 import { detectLocation } from "../utils/geolocation";
 import { AuthVisual } from "../components/AuthVisual";
+import { PasswordRequirements } from "../components/PasswordRequirements";
 import "./AuthPage.css";
 
 const INTEREST_OPTIONS = [
@@ -99,6 +100,8 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(null);
+  const [locationMessage, setLocationMessage] = useState(null);
+  const [locationAccuracy, setLocationAccuracy] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
 
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -140,9 +143,18 @@ export function RegisterPage() {
   const handleDetectLocation = async () => {
     setLocating(true);
     setLocationError(null);
+    setLocationMessage(null);
     try {
-      const { latitude, longitude, city } = await detectLocation();
-      setForm((f) => ({ ...f, latitude, longitude, city: city || f.city }));
+      const { latitude, longitude, city, accuracy } = await detectLocation();
+      setForm((f) => ({ ...f, latitude, longitude, city: city || "" }));
+      setLocationAccuracy(accuracy);
+      setLocationMessage(
+        city
+          ? accuracy > 1000
+            ? "Ubicación aproximada; revisa que la ciudad detectada sea correcta."
+            : null
+          : "Se actualizaron las coordenadas, pero no se pudo identificar la ciudad. Escríbela manualmente."
+      );
     } catch (err) {
       setLocationError(err.message);
     } finally {
@@ -264,35 +276,7 @@ export function RegisterPage() {
                 </button>
               </div>
 
-              <div className="password-requirements">
-                <p>Tu contraseña debe cumplir estos requisitos:</p>
-
-                <ul>
-                  <li className={form.password.length >= 8 ? "requirement-met" : ""}>
-                    Al menos 8 caracteres
-                  </li>
-
-                  <li className={form.password.length <= 128 && form.password.length > 0 ? "requirement-met" : ""}>
-                    Máximo 128 caracteres
-                  </li>
-
-                  <li className={/[A-Z]/.test(form.password) ? "requirement-met" : ""}>
-                    Una letra mayúscula
-                  </li>
-
-                  <li className={/[a-z]/.test(form.password) ? "requirement-met" : ""}>
-                    Una letra minúscula
-                  </li>
-
-                  <li className={/\d/.test(form.password) ? "requirement-met" : ""}>
-                    Un número
-                  </li>
-
-                  <li className={/[^A-Za-z0-9\s]/.test(form.password) ? "requirement-met" : ""}>
-                    Un carácter especial (!, @, #, etc.)
-                  </li>
-                </ul>
-              </div>
+              <PasswordRequirements password={form.password} />
 
               {fieldErrors.password ? (
                 <div className="field-error">{fieldErrors.password}</div>
@@ -329,8 +313,13 @@ export function RegisterPage() {
               {locating ? <span className="spinner" /> : <><LocateFixed size={17} /> Usar mi ubicación actual</>}
             </button>
             {locationError && <div className="field-error">{locationError}</div>}
-            {form.latitude && (
-              <div className="field-hint">📍 Ubicación detectada correctamente.</div>
+            {locationMessage && <div className="field-hint" role="status">{locationMessage}</div>}
+            {form.latitude != null && (
+              <div className="field-hint">
+                {locationAccuracy == null
+                  ? "📍 Coordenadas detectadas; precisión no disponible."
+                  : `📍 Ubicación detectada (margen estimado: ±${Math.round(locationAccuracy)} m).`}
+              </div>
             )}
             <div className="field">
               <label htmlFor="city">Ciudad</label>

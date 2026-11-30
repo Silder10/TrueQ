@@ -334,6 +334,9 @@ def delete_exchange(exchange_id):
 def request_exchange(exchange_id):
     exchange = db.get_or_404(Exchange, exchange_id)
 
+    if exchange.moderation_status != ModerationStatus.APROBADO:
+        return jsonify(error="Esta publicación todavía no está disponible."), 404
+
     if exchange.owner_id == current_user.id:
         return jsonify(
             error="No puedes solicitar tu propio intercambio."

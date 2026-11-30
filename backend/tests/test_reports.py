@@ -20,7 +20,7 @@ def test_report_user(client):
 
     client.post(
         "/api/auth/login",
-        json={"email": "reporter@example.com", "password": "clave1234"},
+        json={"email": "reporter@example.com", "password": "Clave1234!"},
     )
     response = client.post(
         "/api/reports",
@@ -61,7 +61,7 @@ def test_report_reason_otro_requires_description(client):
 
     client.post(
         "/api/auth/login",
-        json={"email": "reporter@example.com", "password": "clave1234"},
+        json={"email": "reporter@example.com", "password": "Clave1234!"},
     )
     response = client.post(
         "/api/reports",
@@ -86,7 +86,7 @@ def test_admin_can_resolve_report_and_suspend_user(client, db):
 
     client.post(
         "/api/auth/login",
-        json={"email": "reporter@example.com", "password": "clave1234"},
+        json={"email": "reporter@example.com", "password": "Clave1234!"},
     )
     report = client.post(
         "/api/reports",
@@ -104,7 +104,7 @@ def test_admin_can_resolve_report_and_suspend_user(client, db):
 
     client.post(
         "/api/auth/login",
-        json={"email": "root@example.com", "password": "clave1234"},
+        json={"email": "root@example.com", "password": "Clave1234!"},
     )
 
     response = client.post(
@@ -162,7 +162,7 @@ def test_admin_suspending_reported_publication_actually_unpublishes_it(
 
     client.post(
         "/api/auth/login",
-        json={"email": "root@example.com", "password": "clave1234"},
+        json={"email": "root@example.com", "password": "Clave1234!"},
     )
 
     response = client.post(
@@ -195,7 +195,7 @@ def test_block_prevents_chat_message(client):
 
     client.post(
         "/api/auth/login",
-        json={"email": "blocker@example.com", "password": "clave1234"},
+        json={"email": "blocker@example.com", "password": "Clave1234!"},
     )
     blocked_id = User.query.filter_by(username="blocked").first().id
     client.post(f"/api/users/{blocked_id}/block")
@@ -203,7 +203,7 @@ def test_block_prevents_chat_message(client):
 
     client.post(
         "/api/auth/login",
-        json={"email": "blocked@example.com", "password": "clave1234"},
+        json={"email": "blocked@example.com", "password": "Clave1234!"},
     )
     response = client.post(
         f"/api/chat/{blocker_id}",
@@ -224,7 +224,7 @@ def test_unblock_allows_chat_again(client):
 
     client.post(
         "/api/auth/login",
-        json={"email": "blocker@example.com", "password": "clave1234"},
+        json={"email": "blocker@example.com", "password": "Clave1234!"},
     )
     client.post(f"/api/users/{blocked_id}/block")
     client.delete(f"/api/users/{blocked_id}/block")
@@ -232,7 +232,7 @@ def test_unblock_allows_chat_again(client):
 
     client.post(
         "/api/auth/login",
-        json={"email": "blocked@example.com", "password": "clave1234"},
+        json={"email": "blocked@example.com", "password": "Clave1234!"},
     )
     response = client.post(
         f"/api/chat/{blocker_id}",

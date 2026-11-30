@@ -119,6 +119,8 @@ Abre `backend/.env` y configura al menos:
 - `DB_HOST`: normalmente `localhost`.
 - `DB_NAME`: normalmente `trueq_db`.
 - `CORS_ORIGINS`: para desarrollo local, `http://localhost:5173`.
+- `FRONTEND_URL`: URL del frontend; para desarrollo local, `http://localhost:5173`.
+- `RESEND_API_KEY` y `MAIL_FROM`: credenciales y remitente configurado en Resend.
 
 Puedes generar una clave secreta desde el entorno virtual con:
 
@@ -260,7 +262,7 @@ La aplicación puede solicitar la ubicación del navegador y convertir las coord
 
 ### Recuperación de contraseña
 
-La lógica de recuperación genera un token con vencimiento, pero el envío real de correo no está conectado en la configuración documentada: el enlace se registra en los logs del backend. Para producción se debe configurar un proveedor de correo y sustituir ese comportamiento por el envío real. No se debe considerar el flujo listo para producción hasta completar esa integración.
+La recuperación genera un token de un solo uso con vencimiento y envía el enlace mediante Resend. Configura `RESEND_API_KEY`, un remitente permitido en `MAIL_FROM` y la URL del frontend en `FRONTEND_URL`. La API devuelve la misma respuesta exista o no la cuenta; si falla el proveedor, el error queda en los logs del backend.
 
 ### Cobertura de requisitos funcionales
 
@@ -270,7 +272,7 @@ La tabla siguiente resume la cobertura documentada del proyecto; no sustituye la
 |---|---|---|
 | RF01 | Registro de usuarios (correo o teléfono) | Implementado |
 | RF02 | Autenticación | Implementado |
-| RF03 | Contraseñas seguras y recuperación | Hash y token; envío de correo pendiente |
+| RF03 | Contraseñas seguras y recuperación | Hash, token con vencimiento y envío mediante Resend configurado |
 | RF04 | Gestión de publicaciones | Implementado |
 | RF05 | Gestión de reportes por administración | Implementado |
 | RF06 | Condiciones de intercambio (ofrece/busca) | Implementado |
@@ -295,7 +297,7 @@ La tabla siguiente resume la cobertura documentada del proyecto; no sustituye la
 
 ## Pendientes conocidos
 
-- Integrar el envío real de correos para recuperar contraseña y, si se requiere, verificar direcciones de correo.
+- Verificar y monitorizar la entrega de correos de recuperación con el proveedor y dominio remitente de producción.
 - Añadir limitación de intentos a la autenticación.
 - Añadir pruebas automatizadas del frontend.
 - Configurar integración continua para ejecutar pruebas del backend y compilación del frontend en cada cambio.

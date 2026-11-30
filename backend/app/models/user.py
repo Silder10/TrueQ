@@ -13,7 +13,8 @@ def load_user(user_id):
     except (TypeError, ValueError):
         return None
 
-    return db.session.get(User, user_id)
+    user = db.session.get(User, user_id)
+    return user if user and not user.is_suspended else None
 
 
 class User(UserMixin, db.Model):

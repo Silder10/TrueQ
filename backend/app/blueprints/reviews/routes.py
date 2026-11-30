@@ -48,7 +48,7 @@ def create_review(exchange_id):
     rating = data.get("rating")
     comment = (data.get("comment") or "").strip() or None
 
-    if not isinstance(rating, int) or not (1 <= rating <= 5):
+    if isinstance(rating, bool) or not isinstance(rating, int) or not (1 <= rating <= 5):
         return jsonify(
             error="La calificación debe ser un número entero entre 1 y 5."
         ), 400

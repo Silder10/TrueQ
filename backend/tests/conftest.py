@@ -25,12 +25,12 @@ def db(app):
     return _db
 
 
-def register_user(client, username="ana", email="ana@example.com", password="clave1234"):
+def register_user(client, username="ana", email="ana@example.com", password="Clave1234!"):
     return client.post(
         "/api/auth/register",
         json={"username": username, "email": email, "password": password},
     )
 
 
-def login_user(client, email="ana@example.com", password="clave1234"):
+def login_user(client, email="ana@example.com", password="Clave1234!"):
     return client.post("/api/auth/login", json={"email": email, "password": password})

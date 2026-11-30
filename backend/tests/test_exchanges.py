@@ -2,7 +2,7 @@ import io
 
 from PIL import Image
 
-from app.models import Exchange, ModerationStatus
+from app.models import Exchange, ExchangeRequest, ModerationStatus
 from tests.conftest import login_user, register_user
 
 
@@ -111,7 +111,7 @@ def test_full_request_accept_flow(client, db):
     request_id = req_response.get_json()["request"]["id"]
     client.post("/api/auth/logout")
 
-    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "Clave1234!"})
     accept_response = client.post(f"/api/exchanges/requests/{request_id}/accept")
     assert accept_response.status_code == 200
     assert accept_response.get_json()["request"]["status"] == "Aceptada"
@@ -123,6 +123,18 @@ def test_cannot_request_own_exchange(client, db):
 
     response = client.post(f"/api/exchanges/{exchange_id}/request")
     assert response.status_code == 400
+
+
+def test_cannot_request_exchange_pending_moderation(client):
+    register_user(client, username="owner", email="owner@example.com")
+    exchange_id = _create_exchange(client).get_json()["exchange"]["id"]
+    client.post("/api/auth/logout")
+
+    register_user(client, username="requester", email="requester@example.com")
+    response = client.post(f"/api/exchanges/{exchange_id}/request")
+
+    assert response.status_code == 404
+    assert ExchangeRequest.query.count() == 0
 
 
 def test_toggle_favorite(client, db):
@@ -264,77 +276,7 @@ def test_register_rejects_invalid_coordinates(client):
         json={
             "username": "conubicacionmala",
             "email": "malaubicacion@example.com",
-            "password": "clave1234",
-            "latitude": 200,
-            "longitude": -74.79,
-        },
-    )
-    assert response.status_code == 400
-    assert "location" in response.get_json()["fields"]
-
-
-def test_update_profile_rejects_invalid_coordinates(client):
-    register_user(client)
-    response = client.put("/api/users/me", data={"latitude": "999", "longitude": "-74.79"})
-    assert response.status_code == 400
-
-
-def test_nearby_filters_out_exchanges_beyond_radius(client, db):
-    """
-    RF08: 'nearby' debe FILTRAR por radio, no solo ordenar. Barranquilla-
-    Bogotá son ~700km, así que con un radio de 50km la publicación lejana
-    no debería aparecer en absoluto.
-    """
-    register_user(client, username="owner", email="owner@example.com")
-    client.put("/api/users/me", data={"latitude": "10.9639", "longitude": "-74.7964"})  # Barranquilla
-    _create_and_approve(client, db, title="Lejos")
-    client.post("/api/auth/logout")
-
-    register_user(client, username="viewer", email="viewer@example.com")
-    client.put("/api/users/me", data={"latitude": "4.7110", "longitude": "-74.0721"})  # Bogotá
-
-    response = client.get("/api/exchanges?nearby=true&radius_km=50")
-    assert response.get_json()["items"] == []
-
-
-def test_nearby_includes_exchanges_within_radius(client, db):
-    register_user(client, username="owner", email="owner@example.com")
-    client.put("/api/users/me", data={"latitude": "10.9639", "longitude": "-74.7964"})  # Barranquilla
-    _create_and_approve(client, db, title="Cerca")
-    client.post("/api/auth/logout")
-
-    register_user(client, username="viewer", email="viewer@example.com")
-    client.put("/api/users/me", data={"latitude": "10.9878", "longitude": "-74.7889"})  # Barranquilla, muy cerca
-
-    response = client.get("/api/exchanges?nearby=true&radius_km=50")
-    items = response.get_json()["items"]
-    assert len(items) == 1
-    assert items[0]["title"] == "Cerca"
-
-
-def test_nearby_requires_own_location(client, db):
-    register_user(client)
-    _create_and_approve(client, db, title="Publicación")
-
-    response = client.get("/api/exchanges?nearby=true")
-    assert response.status_code == 400
-
-
-def test_nearby_rejects_radius_out_of_range(client, db):
-    register_user(client)
-    client.put("/api/users/me", data={"latitude": "10.9639", "longitude": "-74.7964"})
-
-    response = client.get("/api/exchanges?nearby=true&radius_km=500")
-    assert response.status_code == 400
-
-
-def test_register_rejects_invalid_coordinates(client):
-    response = client.post(
-        "/api/auth/register",
-        json={
-            "username": "conubicacionmala",
-            "email": "malaubicacion@example.com",
-            "password": "clave1234",
+            "password": "Clave1234!",
             "latitude": 200,
             "longitude": -74.79,
         },
@@ -375,97 +317,6 @@ def test_owner_can_complete_exchange(client, db):
     response = client.post(f"/api/exchanges/{exchange_id}/complete")
     assert response.status_code == 200
     assert response.get_json()["exchange"]["status"] == "Completado"
-
-
-def test_cannot_complete_exchange_still_available(client, db):
-    register_user(client)
-    exchange_id = _create_and_approve(client, db, title="Sin aceptar nada todavía")
-
-    response = client.post(f"/api/exchanges/{exchange_id}/complete")
-    assert response.status_code == 409
-
-
-def test_accepting_a_request_closes_other_pending_requests(client, db):
-    register_user(client, username="owner", email="owner@example.com")
-    exchange_id = _create_and_approve(client, db, title="Con varios interesados")
-    client.post("/api/auth/logout")
-
-    register_user(client, username="req1", email="req1@example.com")
-    request1_id = client.post(f"/api/exchanges/{exchange_id}/request").get_json()["request"]["id"]
-    client.post("/api/auth/logout")
-
-    register_user(client, username="req2", email="req2@example.com")
-    request2_id = client.post(f"/api/exchanges/{exchange_id}/request").get_json()["request"]["id"]
-    client.post("/api/auth/logout")
-
-    login_user(client, email="owner@example.com")
-    client.post(f"/api/exchanges/requests/{request1_id}/accept")
-
-    response = client.post(f"/api/exchanges/requests/{request2_id}/reject")
-    assert response.status_code == 409  # ya fue rechazada automáticamente
-
-
-def test_cannot_request_exchange_already_in_process(client, db):
-    register_user(client, username="owner", email="owner@example.com")
-    exchange_id = _create_and_approve(client, db, title="Ya con dueño de trueque")
-    client.post("/api/auth/logout")
-
-    register_user(client, username="req1", email="req1@example.com")
-    request1_id = client.post(f"/api/exchanges/{exchange_id}/request").get_json()["request"]["id"]
-    client.post("/api/auth/logout")
-
-    login_user(client, email="owner@example.com")
-    client.post(f"/api/exchanges/requests/{request1_id}/accept")
-    client.post("/api/auth/logout")
-
-    register_user(client, username="req2", email="req2@example.com")
-    response = client.post(f"/api/exchanges/{exchange_id}/request")
-    assert response.status_code == 409
-
-
-def test_accepted_requester_can_cancel_in_process_exchange(client, db):
-    register_user(client, username="owner", email="owner@example.com")
-    exchange_id = _create_and_approve(client, db, title="Trueque cancelable")
-    client.post("/api/auth/logout")
-
-    register_user(client, username="requester", email="requester@example.com")
-    request_id = client.post(f"/api/exchanges/{exchange_id}/request").get_json()["request"]["id"]
-    client.post("/api/auth/logout")
-
-    login_user(client, email="owner@example.com")
-    client.post(f"/api/exchanges/requests/{request_id}/accept")
-    client.post("/api/auth/logout")
-
-    login_user(client, email="requester@example.com")
-    response = client.post(f"/api/exchanges/{exchange_id}/cancel")
-    assert response.status_code == 200
-    assert response.get_json()["exchange"]["status"] == "Cancelado"
-
-
-def test_cannot_cancel_exchange_still_available(client, db):
-    register_user(client)
-    exchange_id = _create_and_approve(client, db, title="Todavía disponible")
-
-    response = client.post(f"/api/exchanges/{exchange_id}/cancel")
-    assert response.status_code == 409
-
-
-def test_stranger_cannot_cancel_exchange(client, db):
-    register_user(client, username="owner", email="owner@example.com")
-    exchange_id = _create_and_approve(client, db, title="Ajeno")
-    client.post("/api/auth/logout")
-
-    register_user(client, username="requester", email="requester@example.com")
-    request_id = client.post(f"/api/exchanges/{exchange_id}/request").get_json()["request"]["id"]
-    client.post("/api/auth/logout")
-
-    login_user(client, email="owner@example.com")
-    client.post(f"/api/exchanges/requests/{request_id}/accept")
-    client.post("/api/auth/logout")
-
-    register_user(client, username="stranger", email="stranger@example.com")
-    response = client.post(f"/api/exchanges/{exchange_id}/cancel")
-    assert response.status_code == 403
 
 
 def test_cannot_complete_exchange_still_available(client, db):
@@ -666,7 +517,7 @@ def test_history_includes_other_participant(client, db):
     request_id = request_response.get_json()["request"]["id"]
     client.post("/api/auth/logout")
 
-    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "Clave1234!"})
     client.post(f"/api/exchanges/requests/{request_id}/accept")
     client.post(f"/api/exchanges/{exchange_id}/complete")
 
@@ -674,7 +525,7 @@ def test_history_includes_other_participant(client, db):
     assert owner_history[0]["other_participant"]["username"] == "requester"
 
     client.post("/api/auth/logout")
-    client.post("/api/auth/login", json={"email": "req@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "req@example.com", "password": "Clave1234!"})
     requester_history = client.get("/api/exchanges/history").get_json()["items"]
     assert requester_history[0]["other_participant"]["username"] == "owner"
 

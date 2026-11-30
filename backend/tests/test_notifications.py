@@ -19,7 +19,7 @@ def _trigger_notification(client, db):
     client.post(f"/api/exchanges/{exchange_id}/request")
     client.post("/api/auth/logout")
 
-    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "Clave1234!"})
 
 
 def test_unread_count_increases_on_notification(client, db):

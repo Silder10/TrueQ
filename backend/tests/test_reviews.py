@@ -24,7 +24,7 @@ def _accepted_exchange_between(client, db):
     request_id = req.get_json()["request"]["id"]
     client.post("/api/auth/logout")
 
-    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "owner@example.com", "password": "Clave1234!"})
     client.post(f"/api/exchanges/requests/{request_id}/accept")
 
     return exchange_id
@@ -62,6 +62,15 @@ def test_rating_out_of_range_rejected(client, db):
     assert response.status_code == 400
 
 
+def test_boolean_rating_is_rejected(client, db):
+    exchange_id = _accepted_exchange_between(client, db)
+    response = client.post(
+        f"/api/exchanges/{exchange_id}/reviews",
+        json={"rating": True},
+    )
+    assert response.status_code == 400
+
+
 def test_cannot_review_same_exchange_twice(client, db):
     exchange_id = _accepted_exchange_between(client, db)
     client.post(f"/api/exchanges/{exchange_id}/reviews", json={"rating": 4})
@@ -75,7 +84,7 @@ def test_user_average_rating_reflects_reviews(client, db):
 
     # el solicitante consulta su propio promedio
     client.post("/api/auth/logout")
-    client.post("/api/auth/login", json={"email": "req@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "req@example.com", "password": "Clave1234!"})
     me = client.get("/api/auth/me").get_json()["user"]
 
     response = client.get(f"/api/users/{me['id']}/reviews")

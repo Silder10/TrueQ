@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import "@fontsource-variable/montserrat";
 import { api } from "../api/client";
 import { AuthVisual } from "../components/AuthVisual";
@@ -9,13 +9,13 @@ import "./AuthPage.css";
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const email = searchParams.get("email") || "";
   const token = searchParams.get("token") || "";
 
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState(null);
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -25,9 +25,17 @@ export function ResetPasswordPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await api.post("/api/auth/reset-password", { email, token, new_password: newPassword });
+      const data = await api.post("/api/auth/reset-password", {
+        email,
+        token,
+        new_password: newPassword,
+      });
+      setSuccessMessage(
+        data.password_confirmation_sent
+          ? "Tu contraseña se actualizó. Enviamos un correo para confirmar el cambio."
+          : "Tu contraseña se actualizó, pero no pudimos enviar el correo de confirmación. Si no solicitaste este cambio, vuelve a solicitar la recuperación."
+      );
       setDone(true);
-      setTimeout(() => navigate("/login"), 2000);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -74,7 +82,12 @@ export function ResetPasswordPage() {
         {error && <div className="banner banner-error">{error}</div>}
 
         {done ? (
-          <div className="banner banner-success">¡Listo! Te llevamos al login…</div>
+          <div className="stack">
+            <div className="banner banner-success" role="status">{successMessage}</div>
+            <Link to="/login" className="btn btn-primary btn-full">
+              Ir al inicio de sesión
+            </Link>
+          </div>
         ) : (
           <form onSubmit={handleSubmit} className="stack">
             <div className="field">
@@ -93,6 +106,7 @@ export function ResetPasswordPage() {
                   placeholder="Crea tu nueva contraseña"
                   required
                   autoComplete="new-password"
+                  maxLength={128}
                 />
                 <button
                   type="button"
@@ -116,7 +130,6 @@ export function ResetPasswordPage() {
                   )}
                 </button>
               </div>
-
               <PasswordRequirements password={newPassword} />
             </div>
 

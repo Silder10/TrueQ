@@ -1,3 +1,5 @@
+from flask import g
+
 from app.models import Exchange, ModerationStatus, User
 from tests.conftest import register_user
 
@@ -57,7 +59,7 @@ def test_admin_can_promote_user(client, db):
     other = User.query.filter_by(email="other@example.com").first()
 
     client.post("/api/auth/logout")
-    client.post("/api/auth/login", json={"email": "root@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "root@example.com", "password": "Clave1234!"})
 
     response = client.post(f"/api/admin/users/{other.id}/make-admin")
     assert response.status_code == 200
@@ -76,7 +78,7 @@ def test_admin_can_approve_pending_exchange(client, db):
     register_user(client, username="root", email="root@example.com")
     _make_admin(db, "root@example.com")
     client.post("/api/auth/logout")
-    client.post("/api/auth/login", json={"email": "root@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "root@example.com", "password": "Clave1234!"})
 
     response = client.post(f"/api/admin/exchanges/{exchange_id}/approve")
     assert response.status_code == 200
@@ -95,7 +97,7 @@ def test_admin_can_reject_pending_exchange_with_note(client, db):
     register_user(client, username="root", email="root@example.com")
     _make_admin(db, "root@example.com")
     client.post("/api/auth/logout")
-    client.post("/api/auth/login", json={"email": "root@example.com", "password": "clave1234"})
+    client.post("/api/auth/login", json={"email": "root@example.com", "password": "Clave1234!"})
 
     response = client.post(f"/api/admin/exchanges/{exchange_id}/reject", json={"note": "Contenido duplicado"})
     assert response.status_code == 200
@@ -111,5 +113,17 @@ def test_suspended_user_cannot_login(client, db):
     db.session.commit()
     client.post("/api/auth/logout")
 
-    response = client.post("/api/auth/login", json={"email": "bad@example.com", "password": "clave1234"})
+    response = client.post("/api/auth/login", json={"email": "bad@example.com", "password": "Clave1234!"})
     assert response.status_code == 403
+
+
+def test_suspension_revokes_existing_session(client, db):
+    register_user(client, username="active", email="active@example.com")
+    user = User.query.filter_by(email="active@example.com").first()
+    user.is_suspended = True
+    db.session.commit()
+    g.pop("_login_user", None)
+
+    response = client.get("/api/notifications")
+
+    assert response.status_code == 401

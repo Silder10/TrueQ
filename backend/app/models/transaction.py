@@ -30,7 +30,7 @@ class Transaction(db.Model):
         default=TransactionStatus.EN_PROCESO,
         nullable=False,
     )
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     completed_at = db.Column(db.DateTime)
     cancelled_at = db.Column(db.DateTime)
 

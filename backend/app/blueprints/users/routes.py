@@ -3,7 +3,9 @@ from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.models import ExchangeCategory, User
+from app.services.emails import send_password_change_confirmation
 from app.services.geolocation import valid_coordinates
+from app.services.passwords import validate_password
 from app.services.uploads import InvalidImageError, save_image
 
 users_bp = Blueprint("users", __name__, url_prefix="/api/users")
@@ -32,6 +34,7 @@ def update_settings():
     new_password = request.form.get("new_password")
     is_private = request.form.get("is_private")
     interests_raw = request.form.get("interests")  # CSV: "Materiales,Bienes"
+    password_changed = False
 
     if username:
         existing = User.query.filter(
@@ -102,13 +105,24 @@ def update_settings():
             return jsonify(error=str(exc)), 400
 
     if new_password:
-        if len(new_password) < 8:
+        password_errors = validate_password(new_password)
+        if password_errors:
             return jsonify(
-                error="La nueva contraseña debe tener al menos 8 caracteres."
+                error=" ".join(password_errors)
             ), 400
 
         current_user.set_password(new_password)
+        password_changed = True
 
     db.session.commit()
 
-    return jsonify(user=current_user.to_dict(include_email=True))
+    password_confirmation_sent = (
+        send_password_change_confirmation(current_user)
+        if password_changed
+        else None
+    )
+
+    return jsonify(
+        user=current_user.to_dict(include_email=True),
+        password_confirmation_sent=password_confirmation_sent,
+    )

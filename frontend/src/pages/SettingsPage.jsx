@@ -3,9 +3,11 @@ import { useState } from "react";
 import { LocateFixed, Moon, Sun } from "lucide-react";
 import { api } from "../api/client";
 import { useAuth } from "../context/useAuth";
+import { PasswordRequirements } from "../components/PasswordRequirements";
 import { detectLocation } from "../utils/geolocation";
 import "./SettingsPage.css";
 import "./ExchangesPage.css";
+import "./AuthPage.css";
 
 const INTEREST_OPTIONS = ["Materiales", "Bienes", "Servicios"];
 const THEME_KEY = "trueq-theme";
@@ -37,6 +39,8 @@ export function SettingsPage() {
   });
 
   const [locating, setLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState(null);
+  const [locationAccuracy, setLocationAccuracy] = useState(null);
   const [avatar, setAvatar] = useState(null);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
@@ -63,15 +67,24 @@ export function SettingsPage() {
     setLocating(true);
     setError(null);
     setMessage(null);
+    setLocationMessage(null);
 
     try {
-      const { latitude, longitude, city } = await detectLocation();
+      const { latitude, longitude, city, accuracy } = await detectLocation();
 
       setCoords({ latitude, longitude });
+      setLocationAccuracy(accuracy);
       setForm((current) => ({
         ...current,
-        city: city || current.city,
+        city: city || "",
       }));
+      setLocationMessage(
+        city
+          ? accuracy > 1000
+            ? "Ubicación aproximada; revisa que la ciudad detectada sea correcta."
+            : null
+          : "Se actualizaron las coordenadas, pero no se pudo identificar la ciudad. Escríbela manualmente."
+      );
     } catch (err) {
       setError(err.message || "No se pudo detectar la ubicación.");
     } finally {
@@ -107,6 +120,7 @@ export function SettingsPage() {
     setSaving(true);
 
     const formData = new FormData();
+    const passwordChanged = Boolean(form.new_password);
 
     formData.append("username", form.username);
     formData.append("email", form.email);
@@ -133,10 +147,16 @@ export function SettingsPage() {
     }
 
     try {
-      await api.putForm("/api/users/me", formData);
+      const data = await api.putForm("/api/users/me", formData);
       await refreshUser();
 
-      setMessage("Cambios guardados correctamente.");
+      setMessage(
+        passwordChanged
+          ? data.password_confirmation_sent
+              ? "Cambios guardados. Enviamos un correo para confirmar el cambio de contraseña."
+              : "La contraseña se actualizó, pero no pudimos enviar el correo de confirmación. Verifica que tu cuenta tenga correo y que el servicio esté configurado."
+          : "Cambios guardados correctamente."
+      );
       setForm((current) => ({
         ...current,
         new_password: "",
@@ -312,9 +332,17 @@ export function SettingsPage() {
               )}
             </button>
 
+            {locationMessage && (
+              <div className="field-hint" role="status">
+                {locationMessage}
+              </div>
+            )}
+
             {coords.latitude != null && (
               <div className="field-hint">
-                Ubicación detectada o guardada.
+                {locationAccuracy == null
+                  ? "Ubicación guardada."
+                  : `Ubicación actual detectada (margen estimado: ±${Math.round(locationAccuracy)} m).`}
               </div>
             )}
           </div>
@@ -350,12 +378,14 @@ export function SettingsPage() {
               id="new_password"
               type="password"
               autoComplete="new-password"
+              maxLength={128}
               value={form.new_password}
               onChange={update("new_password")}
               placeholder="Déjalo en blanco para no cambiarla"
             />
+            <PasswordRequirements password={form.new_password} />
             <p className="field-hint">
-              Solo se actualizará si escribes una nueva contraseña.
+              Déjalo en blanco para conservar tu contraseña actual.
             </p>
           </div>
 

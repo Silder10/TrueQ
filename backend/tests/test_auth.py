@@ -1,3 +1,4 @@
+from app.services import emails as email_service
 from tests.conftest import login_user, register_user
 
 
@@ -55,7 +56,7 @@ def test_register_with_city_and_interests(client):
         json={
             "username": "ana",
             "email": "ana@example.com",
-            "password": "clave1234",
+            "password": "Clave1234!",
             "city": "Barranquilla",
             "interests": ["Bienes", "Servicios"],
         },
@@ -72,7 +73,7 @@ def test_register_rejects_invalid_interest(client):
         json={
             "username": "ana",
             "email": "ana@example.com",
-            "password": "clave1234",
+            "password": "Clave1234!",
             "interests": ["NoExiste"],
         },
     )
@@ -83,7 +84,7 @@ def test_register_rejects_invalid_interest(client):
 def test_register_with_phone_only(client):
     response = client.post(
         "/api/auth/register",
-        json={"username": "ana", "phone": "3001234567", "password": "clave1234"},
+        json={"username": "ana", "phone": "3001234567", "password": "Clave1234!"},
     )
     assert response.status_code == 201
     assert response.get_json()["user"]["phone"] == "3001234567"
@@ -92,7 +93,7 @@ def test_register_with_phone_only(client):
 def test_register_requires_email_or_phone(client):
     response = client.post(
         "/api/auth/register",
-        json={"username": "ana", "password": "clave1234"},
+        json={"username": "ana", "password": "Clave1234!"},
     )
     assert response.status_code == 400
     assert "email" in response.get_json()["fields"]
@@ -101,9 +102,55 @@ def test_register_requires_email_or_phone(client):
 def test_login_with_phone(client):
     client.post(
         "/api/auth/register",
-        json={"username": "ana", "phone": "3001234567", "password": "clave1234"},
+        json={"username": "ana", "phone": "3001234567", "password": "Clave1234!"},
     )
     client.post("/api/auth/logout")
 
-    response = client.post("/api/auth/login", json={"identifier": "3001234567", "password": "clave1234"})
+    response = client.post("/api/auth/login", json={"identifier": "3001234567", "password": "Clave1234!"})
     assert response.status_code == 200
+
+
+def test_profile_password_change_uses_shared_password_policy(client):
+    register_user(client)
+
+    response = client.put(
+        "/api/users/me",
+        data={"new_password": "weakpassword"},
+    )
+
+    assert response.status_code == 400
+    assert "mayúscula" in response.get_json()["error"]
+
+
+def test_profile_password_change_sends_confirmation(client, monkeypatch):
+    register_user(client)
+    client.application.config["RESEND_API_KEY"] = "re_test_key"
+    client.application.config["MAIL_FROM"] = "no-reply@example.com"
+    sent_emails = []
+    monkeypatch.setattr(email_service.resend.Emails, "send", sent_emails.append)
+
+    response = client.put(
+        "/api/users/me",
+        data={"new_password": "NuevaClave123!"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["password_confirmation_sent"] is True
+    assert sent_emails[0]["to"] == ["ana@example.com"]
+    assert "NuevaClave123!" not in str(sent_emails[0])
+
+
+def test_profile_password_change_succeeds_if_confirmation_email_fails(client):
+    register_user(client)
+    client.application.config["RESEND_API_KEY"] = None
+
+    response = client.put(
+        "/api/users/me",
+        data={"new_password": "NuevaClave123!"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["password_confirmation_sent"] is False
+
+    client.post("/api/auth/logout")
+    assert login_user(client, password="NuevaClave123!").status_code == 200

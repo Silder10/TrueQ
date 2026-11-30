@@ -1,8 +1,6 @@
 import resend
 from urllib.parse import urlencode
 
-import re
-
 import secrets
 from datetime import datetime, timedelta
 
@@ -12,34 +10,11 @@ from flask_wtf.csrf import generate_csrf
 
 from app.extensions import db
 from app.models import ExchangeCategory, User
+from app.services.emails import send_password_change_confirmation
 from app.services.geolocation import valid_coordinates
+from app.services.passwords import validate_password
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
-
-
-def validate_password(password):
-    """Valida los requisitos de seguridad de una contraseña."""
-    errors = []
-
-    if len(password) < 8:
-        errors.append("Debe tener al menos 8 caracteres.")
-
-    if len(password) > 128:
-        errors.append("No puede superar los 128 caracteres.")
-
-    if not re.search(r"[A-Z]", password):
-        errors.append("Debe incluir al menos una letra mayúscula.")
-
-    if not re.search(r"[a-z]", password):
-        errors.append("Debe incluir al menos una letra minúscula.")
-
-    if not re.search(r"\d", password):
-        errors.append("Debe incluir al menos un número.")
-
-    if not re.search(r"[^A-Za-z0-9\s]", password):
-        errors.append("Debe incluir al menos un carácter especial.")
-
-    return errors
 
 
 @auth_bp.get("/csrf")
@@ -365,5 +340,9 @@ def reset_password():
     user.set_password(new_password)
     user.clear_reset_token()
     db.session.commit()
+    password_confirmation_sent = send_password_change_confirmation(user)
 
-    return jsonify(message="Contraseña actualizada. Ya podés iniciar sesión.")
+    return jsonify(
+        message="Contraseña actualizada. Ya podés iniciar sesión.",
+        password_confirmation_sent=password_confirmation_sent,
+    )

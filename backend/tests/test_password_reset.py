@@ -1,7 +1,29 @@
 from datetime import datetime, timedelta
 
+from app.blueprints.auth import routes as auth_routes
+from app.services import emails as email_service
 from app.models import User
 from tests.conftest import register_user
+
+
+def test_forgot_password_sends_reset_email(client, monkeypatch):
+    register_user(client)
+    client.post("/api/auth/logout")
+    client.application.config["RESEND_API_KEY"] = "re_test_key"
+    client.application.config["MAIL_FROM"] = "no-reply@example.com"
+    sent_emails = []
+    monkeypatch.setattr(auth_routes.resend.Emails, "send", sent_emails.append)
+
+    response = client.post(
+        "/api/auth/forgot-password",
+        json={"email": "ana@example.com"},
+    )
+
+    assert response.status_code == 200
+    assert len(sent_emails) == 1
+    assert sent_emails[0]["from"] == "no-reply@example.com"
+    assert sent_emails[0]["to"] == ["ana@example.com"]
+    assert "/reset-password?token=" in sent_emails[0]["html"]
 
 
 def test_forgot_password_always_returns_200(client):
@@ -34,7 +56,7 @@ def test_reset_password_with_invalid_token_fails(client):
 
     response = client.post(
         "/api/auth/reset-password",
-        json={"email": "ana@example.com", "token": "no-es-el-token-correcto", "new_password": "nuevaclave123"},
+        json={"email": "ana@example.com", "token": "no-es-el-token-correcto", "new_password": "NuevaClave123!"},
     )
     assert response.status_code == 400
 
@@ -49,14 +71,18 @@ def test_reset_password_with_expired_token_fails(client, db):
 
     response = client.post(
         "/api/auth/reset-password",
-        json={"email": "ana@example.com", "token": "token-de-prueba", "new_password": "nuevaclave123"},
+        json={"email": "ana@example.com", "token": "token-de-prueba", "new_password": "NuevaClave123!"},
     )
     assert response.status_code == 400
 
 
-def test_reset_password_full_flow(client, db):
+def test_reset_password_full_flow(client, db, monkeypatch):
     register_user(client)
     client.post("/api/auth/logout")
+    client.application.config["RESEND_API_KEY"] = "re_test_key"
+    client.application.config["MAIL_FROM"] = "no-reply@example.com"
+    sent_emails = []
+    monkeypatch.setattr(email_service.resend.Emails, "send", sent_emails.append)
 
     user = User.query.filter_by(email="ana@example.com").first()
     user.set_reset_token("token-valido", datetime.utcnow() + timedelta(hours=1))
@@ -64,11 +90,14 @@ def test_reset_password_full_flow(client, db):
 
     response = client.post(
         "/api/auth/reset-password",
-        json={"email": "ana@example.com", "token": "token-valido", "new_password": "nuevaclave123"},
+        json={"email": "ana@example.com", "token": "token-valido", "new_password": "NuevaClave123!"},
     )
     assert response.status_code == 200
+    assert response.get_json()["password_confirmation_sent"] is True
+    assert sent_emails[0]["to"] == ["ana@example.com"]
+    assert "NuevaClave123!" not in str(sent_emails[0])
 
-    login = client.post("/api/auth/login", json={"email": "ana@example.com", "password": "nuevaclave123"})
+    login = client.post("/api/auth/login", json={"email": "ana@example.com", "password": "NuevaClave123!"})
     assert login.status_code == 200
 
     # el token no debe poder reusarse
