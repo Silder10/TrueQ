@@ -77,7 +77,8 @@
 .app-header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2); /* Ajusta según tu diseño */
+  margin-left: auto; /* 👈 ESTO ES LO QUE EMPUJA TODO A LA DERECHA */
 }
 
 .icon-btn {
@@ -119,16 +120,17 @@
 }
 
 .avatar-thumb {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px var(--border);
+  border: 2px solid var(--border-strong);
 }
 
 .avatar-link {
-  display: inline-flex;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
 }
 
