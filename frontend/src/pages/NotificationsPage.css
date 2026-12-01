@@ -1,0 +1,339 @@
+.notifications-page {
+  display: grid;
+  width: min(100%, 980px);
+  gap: var(--space-4);
+  margin-inline: auto;
+  padding-block: clamp(1rem, 3vw, 2.5rem);
+}
+
+.activity-header,
+.activity-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.activity-header {
+  padding-bottom: var(--space-2);
+}
+
+.activity-eyebrow {
+  margin-bottom: var(--space-1);
+}
+
+.activity-header h1 {
+  margin-bottom: var(--space-1);
+}
+
+.activity-header p,
+.activity-section-title p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.activity-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.activity-refresh-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.activity-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--success-bg);
+}
+
+.activity-refresh-button {
+  min-height: 40px;
+  font-size: 0.84rem;
+}
+
+.activity-refresh-button svg,
+.notification-read-button svg,
+.mark-all-read svg {
+  flex: 0 0 auto;
+}
+
+.activity-spinning {
+  animation: activity-spin 1s linear infinite;
+}
+
+.activity-section {
+  min-width: 0;
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.activity-section-header {
+  margin-bottom: var(--space-3);
+}
+
+.activity-section-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.activity-section-icon,
+.activity-card-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.activity-section-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.activity-section-title h2 {
+  margin: 0 0 3px;
+  font-size: 1.08rem;
+}
+
+.activity-count {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--warning-bg);
+  color: #8A5A00;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.activity-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.activity-card {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.activity-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.activity-card-icon {
+  width: 42px;
+  height: 42px;
+}
+
+.request-card-icon {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.activity-card-content {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.activity-card-content p {
+  margin: 0 0 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.activity-card-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+
+.request-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.request-action-button {
+  min-height: 40px;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.84rem;
+}
+
+.activity-status {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.activity-status-pending {
+  background: var(--warning-bg);
+  color: #8A5A00;
+}
+
+.activity-status-accepted {
+  background: var(--success-bg);
+  color: #147348;
+}
+
+.activity-status-rejected {
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+}
+
+.notification-card-unread {
+  border-color: rgba(0, 169, 157, 0.42);
+  background: linear-gradient(90deg, var(--primary-soft), var(--surface) 36%);
+}
+
+.notification-card-unread .activity-card-icon {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.notification-read-button {
+  min-height: 38px;
+  flex: 0 0 auto;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.mark-all-read {
+  min-height: 38px;
+  flex: 0 0 auto;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.activity-loading,
+.activity-empty {
+  display: flex;
+  min-height: 110px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--ink-soft);
+}
+
+.activity-empty {
+  flex-direction: column;
+  padding: var(--space-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.activity-empty svg {
+  color: var(--ink-muted);
+}
+
+.activity-empty strong {
+  color: var(--ink);
+}
+
+.activity-empty span {
+  font-size: 0.85rem;
+}
+
+@keyframes activity-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 700px) {
+  .activity-header,
+  .activity-section-header {
+    align-items: flex-start;
+  }
+
+  .activity-header {
+    flex-direction: column;
+  }
+
+  .activity-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .activity-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .activity-card-content {
+    width: calc(100% - 58px);
+  }
+
+  .request-card-actions,
+  .notification-read-button {
+    margin-left: 58px;
+  }
+}
+
+@media (max-width: 480px) {
+  .activity-section-header {
+    flex-direction: column;
+  }
+
+  .activity-section-title {
+    align-items: flex-start;
+  }
+
+  .activity-count,
+  .mark-all-read {
+    align-self: flex-start;
+    margin-left: 48px;
+  }
+
+  .request-card-actions {
+    width: calc(100% - 58px);
+  }
+
+  .request-action-button {
+    flex: 1;
+  }
+
+  .notification-read-button {
+    width: calc(100% - 58px);
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-spinning {
+    animation: none;
+  }
+
+  .activity-card {
+    transition: none;
+  }
+}

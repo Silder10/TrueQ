@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { ImagePlus, Package, Wrench, Boxes } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ImagePlus, Package, Wrench, Boxes } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, uploadUrl } from "../api/client";
 import "./CreateExchangePage.css";
 
@@ -17,11 +17,19 @@ export function CreateExchangePage() {
 
   const [form, setForm] = useState({ category: "", title: "", offers: "", seeks: "", description: "" });
   const [image, setImage] = useState(null);
-  const [preview, setPreview] = useState(null);
+  const [existingPreview, setExistingPreview] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(isEditMode);
+  const previewUrlRef = useRef(null);
+  const imageInputRef = useRef(null);
+  const preview = imagePreview || existingPreview;
+
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -36,7 +44,7 @@ export function CreateExchangePage() {
           seeks: e.seeks,
           description: e.description || "",
         });
-        setPreview(uploadUrl(e.image));
+        setExistingPreview(uploadUrl(e.image));
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -46,8 +54,28 @@ export function CreateExchangePage() {
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+
     setImage(file || null);
-    setPreview(file ? URL.createObjectURL(file) : preview);
+    if (file) {
+      previewUrlRef.current = URL.createObjectURL(file);
+      setImagePreview(previewUrlRef.current);
+    } else {
+      setImagePreview(null);
+    }
+  };
+
+  const clearImage = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setImage(null);
+    setImagePreview(null);
+    if (imageInputRef.current) imageInputRef.current.value = "";
   };
 
   const handleSubmit = async (e) => {
@@ -80,21 +108,28 @@ export function CreateExchangePage() {
   if (loading) return <p>Cargando…</p>;
 
   return (
-    <div className="stack create-exchange" style={{ maxWidth: 640 }}>
-      <div>
-        <h1>{isEditMode ? "Editar publicación" : "Publicar algo para intercambiar"}</h1>
+    <div className="stack create-exchange">
+      <Link to={isEditMode ? `/exchanges/${id}` : "/exchanges"} className="create-exchange-back">
+        <ArrowLeft size={17} />
+        Volver a explorar
+      </Link>
+
+      <div className="create-exchange-heading">
+        <span className="create-exchange-eyebrow">PUBLICA EN TRUEQ</span>
+        <h1>{isEditMode ? "Editar publicación" : "Publica tu intercambio"}</h1>
         <p>
           {isEditMode
             ? "Los cambios vuelven a pasar por revisión de un administrador."
-            : "Contale a la comunidad qué tienes y qué buscas a cambio."}
+            : "Cuéntale a la comunidad qué tienes y qué te gustaría recibir."}
         </p>
       </div>
 
-      {error && <div className="banner banner-error">{error}</div>}
+      {error && <div className="banner banner-error" role="alert">{error}</div>}
 
       <form onSubmit={handleSubmit} className="stack">
         <section className="form-section">
-          <h2 className="form-section-title">¿Qué tipo de intercambio es?</h2>
+          <h2 className="form-section-title"><span className="form-step">01</span> Tipo de intercambio</h2>
+          <p className="form-section-hint">Elige la categoría que mejor describe lo que ofreces.</p>
           <div className="type-grid">
             {CATEGORIES.map(({ value, icon: Icon, desc }) => (
               <button
@@ -102,6 +137,7 @@ export function CreateExchangePage() {
                 key={value}
                 className={`type-card ${form.category === value ? "type-card-active" : ""}`}
                 onClick={() => setForm((f) => ({ ...f, category: value }))}
+                aria-pressed={form.category === value}
               >
                 <Icon size={22} />
                 <strong>{value}</strong>
@@ -109,11 +145,12 @@ export function CreateExchangePage() {
               </button>
             ))}
           </div>
-          {fieldErrors.category && <div className="field-error">{fieldErrors.category}</div>}
+          {fieldErrors.category && <div className="field-error" role="alert">{fieldErrors.category}</div>}
         </section>
 
         <section className="form-section">
-          <h2 className="form-section-title">Información</h2>
+          <h2 className="form-section-title"><span className="form-step">02</span> Detalles del intercambio</h2>
+          <p className="form-section-hint">Una descripción clara ayuda a encontrar la mejor coincidencia.</p>
           <div className="field">
             <label htmlFor="title">Título</label>
             <input id="title" value={form.title} onChange={update("title")} required maxLength={120} />
@@ -142,26 +179,37 @@ export function CreateExchangePage() {
         </section>
 
         <section className="form-section">
-          <h2 className="form-section-title">Imagen</h2>
+          <h2 className="form-section-title"><span className="form-step">03</span> Imagen</h2>
+          <p className="form-section-hint">Una foto ayuda a que otras personas conozcan mejor tu publicación.</p>
           <label className="image-drop">
             <input
+              ref={imageInputRef}
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"
               onChange={handleImageChange}
-              hidden
+              className="image-file-input"
             />
             {preview ? (
-              <img src={preview} alt="Vista previa" className="image-drop-preview" />
+              <>
+                <img src={preview} alt="Vista previa de la publicación" className="image-drop-preview" />
+                <span>{image ? "Imagen seleccionada · haz clic para cambiarla" : "Haz clic para cambiar la imagen"}</span>
+              </>
             ) : (
               <>
                 <ImagePlus size={28} />
-                <span>Agregar imagen</span>
+                <strong>Agregar una imagen</strong>
+                <span>PNG, JPG, WEBP o GIF</span>
               </>
             )}
           </label>
+          {image && (
+            <button type="button" className="image-clear-button" onClick={clearImage}>
+              Quitar imagen seleccionada
+            </button>
+          )}
         </section>
 
-        <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+        <button type="submit" className="btn btn-primary btn-full create-exchange-submit" disabled={submitting}>
           {submitting ? <span className="spinner" /> : isEditMode ? "Guardar cambios" : "Publicar intercambio"}
         </button>
       </form>

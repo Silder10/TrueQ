@@ -1,27 +1,27 @@
 :root {
   /* TrueQ — sistema visual alineado con Figma */
-  --bg: #F7F8FA;
+  --bg: #F5F8FA;
   --surface: #FFFFFF;
   --surface-raised: #FFFFFF;
-  --surface-muted: #F1F5F9;
-  --border: #E2E8F0;
-  --border-strong: #CBD5E1;
+  --surface-muted: #F2F6F8;
+  --border: #E4EBF0;
+  --border-strong: #CCD8E1;
 
   /* Texto */
-  --ink: #172033;
-  --ink-soft: #64748B;
-  --ink-muted: #94A3B8;
+  --ink: #102F49;
+  --ink-soft: #64798A;
+  --ink-muted: #91A1AF;
 
   /* Colores de marca */
-  --primary: #1E3A5F;
-  --primary-dark: #172033;
+  --primary: #00A99D;
+  --primary-dark: #008F87;
   --primary-ink: #FFFFFF;
-  --primary-soft: #CCFBF1;
+  --primary-soft: #E5F6F4;
 
-  --secondary: #14B8A6;
-  --secondary-dark: #0F9488;
+  --secondary: #0A2840;
+  --secondary-dark: #061E31;
   --secondary-ink: #FFFFFF;
-  --secondary-soft: #CCFBF1;
+  --secondary-soft: #E8EEF2;
 
   /* Estados */
   --danger: #DC5A5A;
@@ -34,14 +34,14 @@
   --info-bg: #EFF6FF;
 
   /* Tipografía */
-  --font-display: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Montserrat Variable", "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "Montserrat Variable", "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Bordes y radios */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 16px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
   --radius-pill: 999px;
 
   /* Sombras */
@@ -60,7 +60,7 @@
   --space-7: 64px;
 
   /* Layout */
-  --container-max: 1200px;
+  --container-max: 1240px;
   --header-height: 72px;
 }
 
@@ -87,6 +87,7 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 h1,
@@ -170,7 +171,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: 42px;
+  min-height: 46px;
   padding: 0.65rem 1rem;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
@@ -250,6 +251,13 @@ button {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
+}
+
+.btn:focus-visible,
+.chip:focus-visible,
+.icon-btn:focus-visible {
+  outline: 3px solid rgba(0, 169, 157, 0.3);
+  outline-offset: 3px;
 }
 
 .btn-full {
@@ -385,7 +393,7 @@ button {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: var(--space-4);
   box-shadow: var(--shadow-sm);
 }
@@ -491,15 +499,15 @@ button {
   --ink-soft: #CBD5E1;
   --ink-muted: #94A3B8;
 
-  --primary: #14B8A6;
-  --primary-dark: #0F9488;
+  --primary: #2DD4BF;
+  --primary-dark: #5EEAD4;
   --primary-ink: #0F172A;
   --primary-soft: #153F43;
 
-  --secondary: #2DD4BF;
-  --secondary-dark: #5EEAD4;
+  --secondary: #17364D;
+  --secondary-dark: #21465F;
   --secondary-ink: #0F172A;
-  --secondary-soft: #153F43;
+  --secondary-soft: #243B4E;
 
   --danger: #F87171;
   --danger-bg: #451F2A;

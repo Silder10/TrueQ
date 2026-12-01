@@ -11,7 +11,6 @@ import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { ExchangesPage } from "./pages/ExchangesPage";
 import { ExchangeDetailPage } from "./pages/ExchangeDetailPage";
 import { CreateExchangePage } from "./pages/CreateExchangePage";
-import { RequestsPage } from "./pages/RequestsPage";
 import { FavoritesPage } from "./pages/FavoritesPage";
 import { ConversationsPage } from "./pages/ConversationsPage";
 import { ChatPage } from "./pages/ChatPage";
@@ -56,7 +55,7 @@ function AppRoutes() {
           <Route path="/exchanges/:id" element={<ExchangeDetailPage />} />
           <Route path="/create-exchange" element={<CreateExchangePage />} />
           <Route path="/exchanges/:id/edit" element={<CreateExchangePage />} />
-          <Route path="/requests" element={<RequestsPage />} />
+          <Route path="/requests" element={<Navigate to="/notifications" replace />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/favorites" element={<FavoritesPage />} />

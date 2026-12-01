@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Bell, Heart, History, Home, LogOut, Menu, MessageCircle,
+  Bell, Heart, History, LogOut, Menu, MessageCircle,
   Plus, Search, Settings, Shield, User, X,
 } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
@@ -16,32 +16,110 @@ const PRIMARY_LINKS = [
 const SECONDARY_LINKS = [
   { to: "/favorites", label: "Favoritos", icon: Heart },
   { to: "/history", label: "Historial", icon: History },
-  { to: "/requests", label: "Solicitudes", icon: Bell },
   { to: "/notifications", label: "Notificaciones", icon: Bell },
   { to: "/settings", label: "Configuración", icon: Settings },
 ];
+
+function UserAvatar({ user, className }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  if (!user?.avatar || imageFailed) {
+    return (
+      <span className={`${className} avatar-fallback`} aria-hidden="true">
+        {user?.username?.charAt(0)?.toUpperCase() || <User size={18} />}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={uploadUrl(user.avatar)}
+      alt=""
+      className={className}
+      onError={() => setImageFailed(true)}
+    />
+  );
+}
 
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [logoutError, setLogoutError] = useState(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const menuTriggerRef = useRef(null);
+  const drawerRef = useRef(null);
 
   useEffect(() => {
     if (!user) return;
     const fetchCount = () => {
+      if (document.visibilityState === "hidden") return;
       api.get("/api/notifications/unread-count")
         .then((data) => setUnreadCount(data.count))
         .catch(() => {});
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") fetchCount();
+    };
+
     fetchCount();
-    const interval = setInterval(fetchCount, 20000);
-    return () => clearInterval(interval);
+    const interval = setInterval(fetchCount, 5000);
+    window.addEventListener("focus", fetchCount);
+    window.addEventListener("trueq:notifications-updated", fetchCount);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", fetchCount);
+      window.removeEventListener("trueq:notifications-updated", fetchCount);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [user]);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const menuTrigger = menuTriggerRef.current;
+    const focusableElements = drawerRef.current?.querySelectorAll(
+      'a[href], button:not(:disabled)'
+    );
+    const firstElement = focusableElements?.[0];
+    const lastElement = focusableElements?.[focusableElements.length - 1];
+    firstElement?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      } else if (event.key === "Tab" && firstElement && lastElement) {
+        if (event.shiftKey && document.activeElement === firstElement) {
+          event.preventDefault();
+          lastElement.focus();
+        } else if (!event.shiftKey && document.activeElement === lastElement) {
+          event.preventDefault();
+          firstElement.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      menuTrigger?.focus();
+    };
+  }, [menuOpen]);
+
   const handleLogout = async () => {
-    await logout();
-    navigate("/login");
+    setLoggingOut(true);
+    setLogoutError(null);
+    try {
+      await logout();
+      setMenuOpen(false);
+      navigate("/login");
+    } catch (error) {
+      setLogoutError(error.message || "No se pudo cerrar la sesión. Inténtalo de nuevo.");
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -78,10 +156,17 @@ export function AppLayout() {
                 </NavLink>
 
                 <NavLink to={`/profile/${user.id}`} className="avatar-link" aria-label="Mi perfil">
-                  <img src={uploadUrl(user.avatar)} alt="" className="avatar-thumb" />
+                  <UserAvatar user={user} className="avatar-thumb" />
                 </NavLink>
 
-                <button className="icon-btn menu-trigger" onClick={() => setMenuOpen(true)} aria-label="Abrir menú">
+                <button
+                  className="icon-btn menu-trigger"
+                  onClick={() => setMenuOpen(true)}
+                  ref={menuTriggerRef}
+                  aria-label="Abrir menú"
+                  aria-expanded={menuOpen}
+                  aria-haspopup="dialog"
+                >
                   <Menu size={20} />
                 </button>
               </div>
@@ -92,7 +177,14 @@ export function AppLayout() {
 
       {menuOpen && (
         <div className="drawer-overlay" onClick={() => setMenuOpen(false)}>
-          <nav className="drawer" onClick={(e) => e.stopPropagation()} aria-label="Menú de usuario">
+          <nav
+            className="drawer"
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menú de usuario"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="drawer-header">
               <span className="wordmark"><span className="wordmark-mark">TQ</span><span>TrueQ</span></span>
               <button className="icon-btn" onClick={() => setMenuOpen(false)} aria-label="Cerrar menú">
@@ -101,7 +193,7 @@ export function AppLayout() {
             </div>
 
             <div className="drawer-profile">
-              <img src={uploadUrl(user?.avatar)} alt="" className="drawer-avatar" />
+              <UserAvatar user={user} className="drawer-avatar" />
               <div>
                 <strong>{user?.username || "Mi cuenta"}</strong>
                 <span>{user?.city || "Ubicación no definida"}</span>
@@ -124,9 +216,17 @@ export function AppLayout() {
               )}
             </div>
 
-            <button className="drawer-link drawer-logout" onClick={handleLogout}>
-              <LogOut size={18} /> Cerrar sesión
-            </button>
+            <div className="drawer-footer">
+              {logoutError && <p className="drawer-error" role="alert">{logoutError}</p>}
+              <button
+                className="drawer-link drawer-logout"
+                onClick={handleLogout}
+                disabled={loggingOut}
+              >
+                {loggingOut ? <span className="spinner" /> : <LogOut size={18} />}
+                {loggingOut ? "Cerrando sesión..." : "Cerrar sesión"}
+              </button>
+            </div>
           </nav>
         </div>
       )}
@@ -139,10 +239,6 @@ export function AppLayout() {
 
       {user && (
         <nav className="bottom-nav" aria-label="Navegación móvil">
-          <NavLink to="/exchanges" className="bottom-nav-link" end>
-            <Home size={21} />
-            <span>Inicio</span>
-          </NavLink>
           <NavLink to="/exchanges" className="bottom-nav-link">
             <Search size={21} />
             <span>Explorar</span>
