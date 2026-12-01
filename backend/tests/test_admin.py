@@ -127,3 +127,35 @@ def test_suspension_revokes_existing_session(client, db):
     response = client.get("/api/notifications")
 
     assert response.status_code == 401
+
+
+def test_admin_lists_and_deletes_exchange(client, db):
+    register_user(client, username="owner", email="owner@example.com")
+    exchange = client.post(
+        "/api/exchanges",
+        data={"title": "Banco", "offers": "Banco", "seeks": "Planta", "category": "Bienes"},
+    ).get_json()["exchange"]
+    client.post("/api/auth/logout")
+
+    register_user(client, username="root", email="root@example.com")
+    _make_admin(db, "root@example.com")
+
+    dashboard = client.get("/api/admin/dashboard")
+    assert dashboard.status_code == 200
+    assert dashboard.get_json()["users_count"] == 2
+    assert dashboard.get_json()["exchanges_count"] == 1
+
+    users = client.get("/api/admin/users")
+    assert {user["username"] for user in users.get_json()["items"]} == {"owner", "root"}
+
+    exchanges = client.get("/api/admin/exchanges?moderation_status=Pendiente")
+    assert [item["id"] for item in exchanges.get_json()["items"]] == [exchange["id"]]
+    invalid_filter = client.get("/api/admin/exchanges?moderation_status=desconocido")
+    assert invalid_filter.status_code == 400
+
+    self_delete = client.delete(f"/api/admin/users/{client.get('/api/auth/me').get_json()['user']['id']}")
+    assert self_delete.status_code == 400
+
+    deleted = client.delete(f"/api/admin/exchanges/{exchange['id']}")
+    assert deleted.status_code == 200
+    assert client.get("/api/admin/exchanges").get_json()["total"] == 0

@@ -591,3 +591,31 @@ def test_owner_can_delete_exchange_image(client, db):
 
     detail = client.get(f"/api/exchanges/{exchange_id}").get_json()["exchange"]
     assert detail["images"] == []
+
+
+def test_exchange_detail_and_received_request_rejection(client, db):
+    register_user(client, username="owner", email="owner@example.com")
+    exchange_id = _create_and_approve(client, db, title="Mesa")
+    client.post("/api/auth/logout")
+
+    register_user(client, username="requester", email="requester@example.com")
+    request_response = client.post(f"/api/exchanges/{exchange_id}/request")
+    request_id = request_response.get_json()["request"]["id"]
+
+    forbidden = client.post(f"/api/exchanges/requests/{request_id}/reject")
+    assert forbidden.status_code == 403
+
+    client.post("/api/auth/logout")
+    login_user(client, email="owner@example.com")
+
+    detail = client.get(f"/api/exchanges/{exchange_id}")
+    assert detail.status_code == 200
+    assert detail.get_json()["exchange"]["title"] == "Mesa"
+
+    received = client.get("/api/exchanges/requests")
+    assert received.status_code == 200
+    assert received.get_json()["items"][0]["id"] == request_id
+
+    rejected = client.post(f"/api/exchanges/requests/{request_id}/reject")
+    assert rejected.status_code == 200
+    assert rejected.get_json()["request"]["status"] == "Rechazada"

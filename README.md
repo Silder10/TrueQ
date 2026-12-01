@@ -218,15 +218,26 @@ Frontend: **http://localhost:5173**. Backend: **http://localhost:5001**.
 
 ## Pruebas
 
-Las pruebas del backend están en `backend/tests/` y están configuradas para utilizar SQLite en memoria mediante la configuración de testing. Ejecútalas desde `backend/` con el entorno virtual activo:
+El inventario, los resultados y los límites de las pruebas están documentados en [TESTING_REPORT.md](./TESTING_REPORT.md).
+
+Las pruebas principales del backend están en `backend/tests/` y usan SQLite en memoria mediante la configuración de testing. Ejecútalas desde `backend/` con el entorno virtual activo:
 
 ```powershell
-pytest
+python -m pytest -q
+python -m pip check
+python -m compileall -q app tests migrations socketio_smoke.py
 ```
 
-Para revisar el frontend, desde `frontend/`:
+El humo de Socket.IO está separado para evitar interferencias entre clientes de prueba; ejecútalo como proceso independiente desde `backend/`:
 
 ```powershell
+python -m pytest -q socketio_smoke.py
+```
+
+Para revisar el frontend, desde `frontend/` ejecuta la suite Node, el lint y la compilación de producción:
+
+```powershell
+node --test
 npm run lint
 npm run build
 ```
@@ -299,7 +310,7 @@ La tabla siguiente resume la cobertura documentada del proyecto; no sustituye la
 
 - Verificar y monitorizar la entrega de correos de recuperación con el proveedor y dominio remitente de producción.
 - Añadir limitación de intentos a la autenticación.
-- Añadir pruebas automatizadas del frontend.
+- Ampliar las pruebas automatizadas del frontend más allá de geolocalización y añadir pruebas de integración/E2E.
 - Configurar integración continua para ejecutar pruebas del backend y compilación del frontend en cada cambio.
 - Evaluar paginación visible en la interfaz.
 

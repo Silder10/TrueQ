@@ -2,6 +2,33 @@ from app.services import emails as email_service
 from tests.conftest import login_user, register_user
 
 
+def test_csrf_endpoint_returns_a_token(client):
+    response = client.get("/api/auth/csrf")
+
+    assert response.status_code == 200
+    assert response.get_json()["csrf_token"]
+
+
+def test_csrf_protects_mutating_requests_when_enabled(client, app):
+    app.config["WTF_CSRF_ENABLED"] = True
+    payload = {
+        "username": "ana",
+        "email": "ana@example.com",
+        "password": "Clave1234!",
+    }
+
+    rejected = client.post("/api/auth/register", json=payload)
+    assert rejected.status_code == 400
+
+    token = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    accepted = client.post(
+        "/api/auth/register",
+        json=payload,
+        headers={"X-CSRFToken": token},
+    )
+    assert accepted.status_code == 201
+
+
 def test_register_creates_user_and_logs_in(client):
     response = register_user(client)
     assert response.status_code == 201

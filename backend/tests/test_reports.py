@@ -240,3 +240,38 @@ def test_unblock_allows_chat_again(client):
     )
 
     assert response.status_code == 201
+
+
+def test_admin_can_list_reports_and_unsuspend_user(client, db):
+    register_user(client, username="reporter", email="reporter@example.com")
+    client.post("/api/auth/logout")
+
+    register_user(client, username="target", email="target@example.com")
+    target_id = client.get("/api/auth/me").get_json()["user"]["id"]
+    client.post("/api/auth/logout")
+
+    client.post(
+        "/api/auth/login",
+        json={"email": "reporter@example.com", "password": "Clave1234!"},
+    )
+    report = client.post(
+        "/api/reports",
+        json={"target_type": "usuario", "target_id": target_id, "reason": "Spam"},
+    ).get_json()["report"]
+    client.post("/api/auth/logout")
+
+    register_user(client, username="root", email="root@example.com")
+    _make_admin(db, "root@example.com")
+
+    reports = client.get("/api/admin/reports")
+    assert reports.status_code == 200
+    assert reports.get_json()["items"][0]["id"] == report["id"]
+    assert client.get("/api/admin/reports?status=desconocido").status_code == 400
+
+    target = db.session.get(User, target_id)
+    target.is_suspended = True
+    db.session.commit()
+
+    unsuspended = client.post(f"/api/admin/users/{target_id}/unsuspend")
+    assert unsuspended.status_code == 200
+    assert unsuspended.get_json()["user"]["is_suspended"] is False
